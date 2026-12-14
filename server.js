@@ -5,6 +5,7 @@ const cors = require("cors");
 const os = require("os");
 const pool = require("./src/db");
 const taskRoutes = require("./src/routes/tasks");
+const errorHandler = require("./src/middleware/errorHandler");
 
 const app = express();
 
@@ -19,13 +20,17 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(new Error("Origin not allowed by CORS"));
+
+    const error = new Error("Origin not allowed by CORS");
+    error.statusCode = 403;
+    return callback(error);
   }
 }));
 
 app.get("/api/health", async (req, res) => {
   try {
     await pool.query("SELECT 1");
+
     res.json({
       status: "ok",
       database: "connected",
@@ -45,8 +50,19 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to TaskHub API" });
 });
 
+// Handle unknown API routes
+app.use((req, res, next) => {
+  const error = new Error("Route not found");
+  error.statusCode = 404;
+  next(error);
+});
+
+// Central error handler
+app.use(errorHandler);
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`TaskHub API running on port ${PORT}`);
+  console.log("TaskHub API running on port " + PORT);
 });
+
