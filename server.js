@@ -50,19 +50,22 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to TaskHub API" });
 });
 
-// Handle unknown API routes
 app.use((req, res, next) => {
   const error = new Error("Route not found");
   error.statusCode = 404;
   next(error);
 });
 
-// Central error handler
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log("TaskHub API running on port " + PORT);
-});
+// Start server only when this file is run directly.
+// This allows automated tests to import the app without starting another server.
+if (require.main === module) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log("TaskHub API running on port " + PORT);
+  });
+}
 
+module.exports = app;
